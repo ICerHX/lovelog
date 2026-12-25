@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>恋爱日常</title>
+<meta name="claude:search" content="一个记录两个人日常的月历：点日历上的某一天，用一两句话写下当天一起做了什么，可以加分类和心情。日历格子里直接显示每天的小记录和纪念日，下方有本月的分类和心情统计，还能导出为 Markdown 或 JSON。界面为中文，红白配色，类似日历手账、打卡日记。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16080c);--ink:light-dark(#2a1216,#fbe9ea);--mut:light-dark(#7a6265,#c9a9ad);--line:light-dark(#f1dcdd,#3a1a21);--card:light-dark(#fff6f5,#220e13);--band:light-dark(#e2383f,#5c1420);--red:light-dark(#d92c35,#ff8f98);--pink:light-dark(#ffd9d6,#3d141c);--acc:light-dark(#1d1d6b,#ffb3bb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 18px;background:var(--pink);font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{font-size:16px;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);width:100%}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--band);color:#fff}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px 0;flex-wrap:wrap}
+.top h1{margin:0;font-size:20px;font-weight:900}
+.days{font-size:15px;opacity:.95}.days b{font-size:20px;font-weight:900}
+.mhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px 20px 22px}
+.mhead h2{margin:0;font-size:clamp(40px,8vw,64px);line-height:1.05;font-weight:900}
+.mhead h2 small{font-size:.42em;font-weight:700;opacity:.85;margin-inline-start:8px}
+.mnav{display:flex;gap:8px}
+.mnav button{background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.35)}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1.5px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;padding:14px 16px;color:var(--mut);text-decoration:none;font-weight:700;border-bottom:3px solid transparent}
+nav a[aria-current=page]{color:var(--ink);border-color:var(--band)}
+main{padding:20px 0 60px}
+section[hidden]{display:none}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1.5px solid var(--line);border-left:1.5px solid var(--line)}
+.wd{padding:8px;font-size:13px;color:var(--mut);font-weight:700;border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line);background:var(--card)}
+.cell{all:unset;box-sizing:border-box;min-height:128px;padding:6px 7px;border-right:1.5px solid var(--line);border-bottom:1.5px solid var(--line);cursor:pointer;display:flex;flex-direction:column;gap:3px;background:var(--bg)}
+.cell:hover{background:var(--card)}
+.cell:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.cell.out{color:var(--mut);opacity:.45}
+.cell.sel{background:var(--pink)}
+.hl{font-style:normal;font-size:11px;font-weight:700;padding:0 5px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hl.off{background:#1f9e6e;color:#fff}.hl.wk{background:var(--mut);color:var(--bg)}
+.hn{font-size:11px;font-weight:700;color:#1f9e6e}
+.cell.hd{background:light-dark(#effaf4,#10201a)}
+.cell .n{font-weight:700;font-size:15px;display:flex;justify-content:space-between;gap:4px;align-items:center}
+.cell.today .n span:first-child{background:var(--band);color:#fff;border-radius:999px;padding:0 7px}
+.cell .tag{font-size:11px;color:var(--red);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend{margin:0 0 14px}.legend .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.cc{font-weight:400;opacity:.7;margin-inline-start:2px}
+.cn{font-weight:700;margin-inline-end:2px}
+.it{font-size:13px;line-height:1.35;padding:2px 6px;border-radius:5px;overflow-wrap:anywhere;border-inline-start:3px solid}
+.cell .tag{white-space:normal}
+.more{font-size:12px;color:var(--mut)}
+.dots{display:none;gap:3px;flex-wrap:wrap}
+.dots i{width:7px;height:7px;border-radius:50%}
+@media(max-width:640px){.wrap{padding:0 10px}.cell{min-height:70px;padding:3px}.it{font-size:11px;padding:1px 3px;border-inline-start-width:2px;line-height:1.3}.cell .tag{font-size:10px}.wd{padding:6px 4px;text-align:center}.cell .n{font-size:14px}}
+.panel{background:var(--bg);border-radius:20px;padding:20px;width:min(520px,100%);max-height:88vh;overflow:auto}
+.modal{position:fixed;inset:0;background:rgba(20,5,8,.55);display:grid;place-items:center;padding:16px;z-index:20}
+.modal[hidden],.cal[hidden],[hidden]{display:none!important}
+@media(max-width:640px){.modal{place-items:end stretch;padding:0}.panel{width:100%;border-radius:20px 20px 0 0;max-height:85vh}}
+.phead{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.vt .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ld{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:12px;padding:12px 6px;border-bottom:1px solid var(--line);cursor:pointer}
+.ld:hover{background:var(--card)}.ld.today>div>b{color:var(--red)}
+.ld>div>b{display:block;font-size:17px}.ld small{color:var(--mut)}
+.ld .its{display:grid;gap:5px;align-content:start}.ld .it{font-size:14px}
+.ld .tag{color:var(--red);font-weight:700;font-size:13px}
+.panel h3{margin:0;font-size:24px;font-weight:900;line-height:1.15}
+.panel .sub{color:var(--mut);font-size:14px;margin:2px 0 14px}
+.panel .tag{color:var(--red);font-weight:700}
+.jr{display:grid;grid-template-columns:28px minmax(0,1fr) 7.5em;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}.jr input{width:20px;height:20px;min-height:0;margin-top:4px}.jr b{display:block}.jr small{color:var(--mut);display:block}.jr select{min-height:36px;padding:4px 8px;font-size:14px}
+.jd{margin-top:6px;font-size:14px}.jd summary{cursor:pointer;color:var(--red);font-weight:700;font-size:13px}.jd div{white-space:pre-wrap;line-height:1.7;margin-top:6px;max-height:50vh;overflow:auto}
+.jm{font-size:10px;font-weight:700;color:var(--mut);margin-inline-start:4px}
+.ja{padding:14px 0;border-bottom:1px solid var(--line);display:grid;gap:6px}.jah{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.jah b{font-size:18px}.ja .x{justify-self:start}
+.ph{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:4px}.ph img{height:96px;width:96px;object-fit:cover;border-radius:8px;flex:none;cursor:zoom-in;background:var(--card)}.phm{font-size:12px;color:var(--mut);margin-top:6px}
+body.view #addF,body.view .btns,body.view nav a[data-v=export],body.view #v-days .form,body.view #pList>.note,body.view #annis button{display:none!important}
+.row.drag{background:var(--card);box-shadow:0 6px 18px rgba(0,0,0,.18);border-radius:10px;position:relative;z-index:2}
+#pList .row{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.row{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .dot{width:10px;height:10px;border-radius:50%}
+.row .txt{cursor:pointer}
+.row .c{font-size:12px;color:var(--mut)}
+.mood{display:inline-block;font-size:12px;padding:0 8px;border-radius:999px;background:var(--bg);margin-inline-start:6px;color:var(--ink);font-weight:400}
+.btns{display:flex;gap:6px}
+.x[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.add.editing{outline:2px solid var(--band);outline-offset:8px;border-radius:12px}
+label[hidden]{display:none}
+.x{min-height:36px;padding:0 12px;font-size:13px;background:transparent;border:1.5px solid var(--line)}
+.add{display:grid;gap:10px;margin-top:14px}
+.add .line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:34px;padding:0 12px;font-size:13px;font-weight:700;background:var(--bg);border:1.5px solid var(--line)}
+.chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:5px;vertical-align:1px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.moods .chip{font-weight:400}
+.prim{background:var(--band);color:#fff}
+.ghost{background:transparent;border:1.5px solid var(--line)}
+.none{color:var(--mut);font-size:14px;padding:8px 0}
+h3.sec{font-size:22px;margin:36px 0 14px;font-weight:900}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:8px}
+.kpi{background:var(--card);border-radius:16px;padding:14px 16px}
+.kpi b{display:block;font-size:28px;font-weight:900;line-height:1.1}
+.kpi span{font-size:13px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px 40px}
+.rows{display:grid;gap:9px}
+.hrow{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:14px}
+.hrow .v{text-align:end;color:var(--mut)}
+.track{height:20px;background:var(--card);border-radius:6px;overflow:hidden}
+.track span{display:block;height:100%}
+h2.big{font-size:clamp(28px,4vw,38px);line-height:1.1;margin:8px 0 18px;font-weight:900}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+.ann{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.ann b{font-size:24px;font-weight:900;color:var(--red)}
+.ann small{color:var(--mut)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.bar select{width:auto;flex:1 1 140px}
+.note{font-size:13px;color:var(--mut)}
+pre{background:var(--card);border-radius:12px;padding:14px;max-height:380px;overflow:auto;white-space:pre-wrap;font-size:13px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2a1216;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+footer{color:var(--mut);font-size:13px;padding:20px 0 40px;border-top:1.5px solid var(--line)}
+.filebtn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1.5px solid var(--line);border-radius:999px;color:var(--ink);font-weight:700;font-size:16px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header>
+ <div class="top"><h1>恋爱日常</h1><div class="days" id="daysTop">去「纪念日」设置在一起的日子</div></div>
+ <div class="mhead wrap"><h2 id="mTitle">12月<small>2026</small></h2>
+  <div class="mnav"><button id="mPrev" aria-label="上个月">‹</button><button id="mToday">今天</button><button id="mNext" aria-label="下个月">›</button></div></div>
+</header>
+<nav><div class="wrap"><a href="#cal" data-v="cal">日历</a><a href="#days" data-v="days">纪念日</a><a href="#journal" data-v="journal">手记</a><a href="#export" data-v="export">导出</a></div></nav>
+<main class="wrap">
+ <section id="v-cal">
+  <div class="bar vt" role="group" aria-label="显示方式"><button class="chip" data-vm="grid">月历</button><button class="chip" data-vm="list">列表</button><span class="note">点任意一天，查看、添加或修改当天的记录（日期按北京时间）</span></div>
+  <div class="chips legend" id="legend" role="group" aria-label="按分类筛选"></div>
+  <div class="cal" id="cal"></div>
+  <div id="mlist" hidden></div>
+  <div class="modal" id="dayM" hidden>
+   <aside class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+    <div class="phead"><h3 id="pTitle"></h3><button class="x" id="pClose" aria-label="关闭">关闭</button></div><div class="sub" id="pSub"></div>
+    <div id="pList"></div>
+    <form class="add" id="addF">
+     <div class="line"><input id="aText" maxlength="120" placeholder="今天一起做了什么？一句话就好" autocomplete="off"><button class="prim" id="aBtn">记下</button></div>
+     <div class="chips" id="cats" role="group" aria-label="分类"></div>
+     <div class="chips moods" id="moods" role="group" aria-label="心情"></div>
+     <label id="eDateL" hidden>日期<input id="eDate" type="date"></label>
+     <button type="button" class="ghost" id="aCancel" hidden>取消修改</button>
+    </form>
+   </aside>
+  </div>
+  <h3 class="sec" id="sTitle">本月</h3>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2"><div><h3>做了什么</h3><div class="rows" id="byCat"></div></div><div><h3>心情</h3><div class="rows" id="byMood"></div></div></div>
+ </section>
+ <section id="v-days" hidden>
+  <h2 class="big" id="dTitle">我们的日子</h2>
+  <div class="form">
+   <label>我的称呼<input id="sA" maxlength="20" placeholder="我"></label>
+   <label>TA 的称呼<input id="sB" maxlength="20" placeholder="TA"></label>
+   <label>在一起的日子<input id="sSince" type="date"></label>
+  </div>
+  <div id="miles"></div>
+  <h3>纪念日</h3>
+  <div class="form">
+   <label>名称<input id="nName" maxlength="30" placeholder="第一次见面"></label>
+   <label>日期<input id="nDate" type="date"></label>
+   <label>重复<select id="nRep"><option value="y">每年</option><option value="n">只一次</option></select></label>
+   <label>&nbsp;<button class="prim" id="nAdd">添加纪念日</button></label>
+  </div>
+  <div id="annis"></div>
+  <p class="note">纪念日、每满一个月、整百天和周年都会直接标在日历格子里。</p>
+ </section>
+ <section id="v-journal" hidden>
+  <h2 class="big" id="jvT">手记</h2>
+  <div id="jv"></div>
+ </section>
+ <section id="v-export" hidden>
+  <h2 class="big">导入和导出</h2>
+  <p class="note">导入苹果手记：先在「手记」App 里点菜单栏 File → Export，再点上面的「导入苹果手记」，选导出的 AppleJournalEntries 文件夹。照片在本机直接读导出文件夹；开启云同步后，用「选文件夹」导入时照片会压缩、加密后上传，TA 那边也能看到。</p>
+  <p class="note">Markdown 按天分组，每条带 #恋爱/分类 标签，可以直接粘进日记。JSON 是完整备份，可以在这里导入恢复。</p>
+  <div class="bar">
+   <select id="xRange" aria-label="范围"><option value="month">日历当前显示的月份</option><option value="all">全部</option></select>
+   <select id="xFmt" aria-label="格式"><option value="md">Markdown</option><option value="json">JSON</option></select>
+   <button class="prim" id="xCopy">复制</button><button class="ghost" id="xSave">下载文件</button>
+   <label class="filebtn">导入 JSON<input id="xImp" type="file" accept=".json,application/json" hidden></label>
+   <label class="filebtn">导入苹果手记（选文件夹）<input id="jImp" type="file" multiple webkitdirectory hidden></label>
+   <label class="filebtn">导入苹果手记（选文件）<input id="jImp2" type="file" accept=".html,text/html" multiple hidden></label>
+  </div>
+  <pre id="xOut"></pre>
+  <h3 id="cloudH">云同步（分享给 TA）</h3>
+  <div id="cloud"></div>
+ </section>
+</main>
+<footer><div class="wrap" id="mode">正在连接云端保存…</div></footer>
+<div class="modal" id="jM" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="jT" style="width:min(720px,100%)">
+ <div class="phead"><h3 id="jT">导入苹果手记</h3><button class="x" id="jClose">关闭</button></div>
+ <div class="sub" id="jSub"></div>
+ <div class="bar" style="margin:8px 0"><button class="chip" id="jAll">全选</button><button class="chip" id="jNone">全不选</button></div>
+ <div id="jList"></div>
+ <div class="bar" style="justify-content:flex-end;margin-top:14px"><button class="prim" id="jGo">导入选中的</button></div>
+</div></div>
+<div class="modal" id="big" hidden><img alt="" style="max-width:96vw;max-height:92vh;border-radius:12px"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+/* every date on this page is Beijing time (UTC+8), whatever the device's own time zone */
+const RD=globalThis.Date,OFF=8*36e5;
+class BD extends RD{
+ constructor(...a){if(a.length>1)super(RD.UTC(...a)-OFF);else if(a.length)super(a[0] instanceof RD?a[0].getTime():a[0]);else super()}
+ _u(){return new RD(this.getTime()+OFF)}
+ getFullYear(){return this._u().getUTCFullYear()}getMonth(){return this._u().getUTCMonth()}getDate(){return this._u().getUTCDate()}
+ getDay(){return this._u().getUTCDay()}getHours(){return this._u().getUTCHours()}getMinutes(){return this._u().getUTCMinutes()}
+}
+const Date=BD;
+/* records saved before this change sit at noon of the device's own day: move them to noon Beijing time of that same day */
+const mig=e=>{if(e&&REMAP[e.cat])return mig2({...e,cat:REMAP[e.cat]})||{...e,cat:REMAP[e.cat]};return mig2(e)};
+const mig2=e=>{if(!e||e.tz==='bj')return null;const d=new RD(e.start),s=RD.UTC(d.getFullYear(),d.getMonth(),d.getDate(),12)-OFF;return{...e,start:s,end:typeof e.end==='number'?e.end+(s-e.start):null,tz:'bj'}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS=[['date','约会','#e8413c'],['meal','吃饭','#f08a24'],['feed','投喂','#a0784e'],['walk','散步','#1f9e6e'],['trip','旅行','#0aa5b5'],['talk','谈心','#c49a00'],['gift','惊喜','#ef5d8a'],['care','关心','#7b5cd6'],['other','其他','#8a8a94']];
+const CAT=Object.fromEntries(CATS.map(([k,n,c])=>[k,{n,c}]));
+/* retired categories and where their records now belong */
+const REMAP={movie:'date',home:'other',call:'care',video:'care'};
+const OLD=[];
+const MOODS=['甜','开心','平静','想念','累','小别扭','难过'];
+const MC={'甜':'#ef5d8a','开心':'#f08a24','平静':'#1f9e6e','想念':'#7b5cd6','累':'#8a8a94','小别扭':'#c49a00','难过':'#2f7de1'};
+const pad=n=>String(n).padStart(2,'0');
+const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const WD='日一二三四五六';
+const parseD=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getTime()};
+const dayStart=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
+const addDays=(t,n)=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n).getTime()};
+const daysDiff=(a,b)=>Math.round((dayStart(b)-dayStart(a))/864e5);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)};
+
+/* storage: entries keep the earlier shape {id,start,end,cat,mood,note,who,created}; the day is ymd(start) */
+const LK='lovelog.v1';
+let S={entries:{},settings:{a:'',b:'',since:'',annis:[]}};
+try{const d=JSON.parse(localStorage.getItem(LK)||'null');if(d){S.entries=d.entries||{};for(const k in S.entries){const n=mig(S.entries[k]);if(n)S.entries[k]=n}S.settings={...S.settings,...(d.settings||{})}}}catch(e){}
+let db=null;
+/* cloud share (Supabase, end-to-end encrypted). VIEW=true builds the read-only page for TA */
+const CLOUD={url:'https://msymbsdcuulwjxfwzocx.supabase.co',key:'sb_publishable_EGvY7971PBOC4wtqmigHUg_RvCOwvkW'},VIEW=true;
+let onSaved=()=>{};
+const saveLocal=()=>{if(VIEW)return;try{localStorage.setItem(LK,JSON.stringify(db?{entries:{},settings:S.settings}:S))}catch(e){}onSaved()};
+const fail=e=>toast('保存失败：'+(e&&e.message||e));
+const putEntry=e=>{S.entries[e.id]=e;render();if(db)db.doc('entries/'+e.id).set(e).catch(fail);else saveLocal()};
+const rmEntry=id=>{delete S.entries[id];render();if(db)db.doc('entries/'+id).delete().catch(fail);else saveLocal()};
+const putSettings=()=>{if(db)db.doc('meta/settings').set(S.settings).catch(fail);saveLocal()};
+const nA=()=>S.settings.a||'我',nB=()=>S.settings.b||'TA';
+
+/* order within a day: the dragged order if set, else when it was written */
+const okey=e=>typeof e.order==='number'?e.order:(e.created||e.start);
+const byDay=()=>{const m={};Object.values(S.entries).sort((a,b)=>okey(a)-okey(b)).forEach(e=>{(m[ymd(e.start)]||(m[ymd(e.start)]=[])).push(e)});return m};
+
+/* the date N months after s; a 31st falls on the month's last day when the month is shorter */
+const plusMonths=(s,n)=>{const d=new Date(s),y=d.getFullYear(),m=d.getMonth()+n,last=new Date(y,m+1,0).getDate();return new Date(y,m,Math.min(d.getDate(),last)).getTime()};
+function monthsOn(s,t){const a=new Date(s),b=new Date(t),n=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();return n>0&&ymd(plusMonths(s,n))===ymd(t)?n:0}
+/* special days: anniversaries + every 100 days + every month since */
+/* China public holidays, from the State Council notice for 2027 (gov.cn, 2026-11). [first day, last day, name], then make-up workdays */
+const HOLS=[['2027-01-01','2027-01-03','元旦'],['2027-02-05','2027-02-13','春节'],['2027-04-03','2027-04-05','清明'],['2027-05-01','2027-05-05','劳动节'],['2027-06-09','2027-06-09','端午'],['2027-09-15','2027-09-15','中秋'],['2027-10-01','2027-10-07','国庆']];
+const WORK=['2027-01-31','2027-02-14','2027-05-08','2027-09-26','2027-10-09'];
+const hol=k=>{for(const[a,b,n]of HOLS)if(k>=a&&k<=b)return{n,first:k===a,off:true};return WORK.includes(k)?{work:true}:null};
+function tagsFor(t){
+ const out=[],d=new Date(t),st=S.settings;
+ if(st.since){const s=parseD(st.since);const n=daysDiff(s,t)+1;
+  if(n===1)out.push('在一起');else if(n>1&&n%100===0)out.push('第'+n+'天');
+  const mo=monthsOn(s,t);if(mo)out.push(mo%12===0?(mo/12)+'周年':'在一起'+mo+'个月')}
+ (st.annis||[]).forEach(a=>{const ad=new Date(parseD(a.date));if(a.rep==='n'?ymd(ad)===ymd(t):(ad.getMonth()===d.getMonth()&&ad.getDate()===d.getDate()&&t>=dayStart(ad)))out.push(a.name)});
+ return out}
+
+/* calendar */
+let view=new Date();view=new Date(view.getFullYear(),view.getMonth(),1).getTime();
+let sel=ymd(Date.now()),pick={cat:'date',mood:''},editing=null,fcat='';
+const vis=e=>!fcat||(CAT[e.cat]?e.cat:'other')===fcat;
+const itH=(e,mood)=>{const c=CAT[e.cat]||CAT.other;return `<div class="it" style="border-color:${c.c};background:${c.c}1f"><b class="cn" style="color:${c.c}">${c.n}</b>${e.note?' '+esc(e.note):''}${mood&&e.mood?' · '+esc(e.mood):''}${e.journal?'<span class="jm">手记</span>':''}</div>`};
+function renderLegend(){const v=new Date(view),k=v.getFullYear()+'-'+pad(v.getMonth()+1),cnt={};Object.values(S.entries).forEach(e=>{if(ymd(e.start).startsWith(k)){const c=CAT[e.cat]?e.cat:'other';cnt[c]=(cnt[c]||0)+1}});
+ $('#legend').innerHTML=`<button class="chip" data-f="" aria-pressed="${!fcat}">全部</button>`+CATS.map(([k,n,c])=>`<button class="chip" data-f="${k}" aria-pressed="${fcat===k}"><i style="background:${c}"></i>${n}${cnt[k]?` <span class="cc">${cnt[k]}</span>`:''}</button>`).join('')}
+function renderCal(){
+ const v=new Date(view),y=v.getFullYear(),m=v.getMonth();
+ $('#mTitle').innerHTML=`${m+1}月<small>${y}</small>`;
+ const first=addDays(view,-((v.getDay()+6)%7)),dm=byDay(),today=ymd(Date.now());
+ let h=['一','二','三','四','五','六','日'].map(w=>`<div class="wd">${w}</div>`).join('');
+ const weeks=Math.ceil(((v.getDay()+6)%7+new Date(y,m+1,0).getDate())/7);
+ for(let i=0;i<weeks*7;i++){const t=addDays(first,i),k=ymd(t),d=new Date(t),items=dm[k]||[],tags=tagsFor(t);
+  h+=`<button class="cell${d.getMonth()!==m?' out':''}${k===today?' today':''}${k===sel?' sel':''}${hol(k)?.off?' hd':''}" data-d="${k}" aria-label="${d.getMonth()+1}月${d.getDate()}日，${items.length}条记录"><div class="n"><span>${d.getDate()}</span>${(x=>x?(x.off?'<em class="hl off">休</em>':'<em class="hl wk">班</em>'):'')(hol(k))}</div>${(x=>x&&x.first?`<div class="hn">${x.n}</div>`:'')(hol(k))}${tags.map(x=>`<div class="tag">${esc(x)}</div>`).join('')}${items.filter(vis).map(e=>itH(e,false)).join('')}</button>`}
+ $('#cal').innerHTML=h;renderLegend();
+ const days=[];for(let i=1;i<=new Date(y,m+1,0).getDate();i++){const t=new Date(y,m,i).getTime(),k=ymd(t),it=dm[k]||[],hx=hol(k),tg=[...(hx&&hx.first?[hx.n+'假期开始']:[]),...tagsFor(t)];if(it.length||tg.length||k===today)days.push({t,k,it,tg})}
+ $('#mlist').innerHTML=days.length?days.map(x=>{const d=new Date(x.t);return `<div class="ld${x.k===today?' today':''}" data-d="${x.k}" tabindex="0" role="button"><div><b>${d.getDate()}日</b><small>周${WD[d.getDay()]}${x.k===today?' · 今天':''}</small></div><div class="its">${x.tg.map(g=>`<div class="tag">${esc(g)}</div>`).join('')}${x.it.filter(vis).map(e=>itH(e,true)).join('')||'<small>'+(x.it.length?'这天没有「'+CAT[fcat].n+'」':'还没有记录，点这里添加')+'</small>'}</div></div>`}).join(''):'<div class="none">这个月还没有记录。</div>';
+ const vm=getVM();$('#cal').hidden=vm!=='grid';$('#mlist').hidden=vm!=='list';document.querySelectorAll('[data-vm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vm===vm));
+}
+const getVM=()=>{try{return localStorage.getItem('lovelog.vm')||(innerWidth<640?'list':'grid')}catch(e){return 'grid'}};
+document.querySelectorAll('[data-vm]').forEach(b=>b.addEventListener('click',()=>{try{localStorage.setItem('lovelog.vm',b.dataset.vm)}catch(e){}renderCal()}));
+const openDay=k=>{sel=k;const t=parseD(sel);if(new Date(t).getMonth()!==new Date(view).getMonth())view=new Date(new Date(t).getFullYear(),new Date(t).getMonth(),1).getTime();cancelEdit();render();$('#dayM').hidden=false;if(innerWidth>=640)$('#aText').focus();else $('#pClose').focus()};
+const closeDay=()=>{$('#dayM').hidden=true;cancelEdit();const c=document.querySelector(`[data-d="${sel}"]`);if(c)c.focus()};
+$('#pClose').addEventListener('click',closeDay);
+$('#dayM').addEventListener('click',e=>{if(e.target.id==='dayM')closeDay()});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#jM').hidden)$('#jM').hidden=true;else if(!$('#dayM').hidden)closeDay()}});
+$('#mlist').addEventListener('click',e=>{const c=e.target.closest('[data-d]');if(c)openDay(c.dataset.d)});
+$('#mlist').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.d)openDay(e.target.dataset.d)});
+$('#legend').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){fcat=fcat===b.dataset.f?'':b.dataset.f;renderCal()}});
+$('#cal').addEventListener('click',e=>{const c=e.target.closest('[data-d]');if(c)openDay(c.dataset.d)});
+const shiftM=n=>{const v=new Date(view);view=new Date(v.getFullYear(),v.getMonth()+n,1).getTime();render()};
+$('#mPrev').addEventListener('click',()=>shiftM(-1));$('#mNext').addEventListener('click',()=>shiftM(1));
+$('#mToday').addEventListener('click',()=>{const d=new Date();view=new Date(d.getFullYear(),d.getMonth(),1).getTime();sel=ymd(d);render()});
+
+/* day panel */
+function chips(){
+ $('#cats').innerHTML=CATS.map(([k,n,c])=>`<button type="button" class="chip" data-k="${k}" aria-pressed="${pick.cat===k}"><i style="background:${c}"></i>${n}</button>`).join('');
+ $('#moods').innerHTML='<span class="note" style="align-self:center">心情</span>'+MOODS.map(m=>`<button type="button" class="chip" data-m="${m}" aria-pressed="${pick.mood===m}">${m}</button>`).join('')}
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){pick.cat=b.dataset.k;chips()}});
+$('#moods').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){pick.mood=pick.mood===b.dataset.m?'':b.dataset.m;chips()}});
+function renderPanel(){
+ const t=parseD(sel),d=new Date(t),items=byDay()[sel]||[],tags=tagsFor(t);
+ $('#pTitle').textContent=`${d.getMonth()+1}月${d.getDate()}日 周${WD[d.getDay()]}`;
+ let sub=sel===ymd(Date.now())?'今天':'';
+ if(S.settings.since){const n=daysDiff(parseD(S.settings.since),t)+1;if(n>0)sub+=(sub?' · ':'')+`在一起第 ${n} 天`}
+ {const x=hol(sel);if(x)sub+=(sub?' · ':'')+(x.off?x.n+'假期':'调休上班')}
+ $('#pSub').innerHTML=esc(sub)+(tags.length?(sub?' · ':'')+`<span class="tag">${tags.map(esc).join('、')}</span>`:'');
+ $('#pList').innerHTML=items.length?items.map(e=>{const c=CAT[e.cat]||CAT.other;return `<div class="row" data-id="${esc(e.id)}"><span class="dot" style="background:${c.c}"></span><div class="txt" data-edit="${esc(e.id)}" tabindex="0" role="button" aria-label="修改这条">${esc(e.note)||c.n}${e.mood?`<span class="mood">${esc(e.mood)}</span>`:''}<div class="c">${c.n}${e.journal?' · 来自手记':''}</div>${e.journal&&e.journal.text?`<details class="jd"><summary>展开手记全文</summary><div>${esc(e.journal.text)}</div></details>`:''}${phH(e.journal)}</div><div class="btns"><button class="x" data-ed="${esc(e.id)}"${editing===e.id?' aria-pressed="true"':''}>修改</button><button class="x" data-rm="${esc(e.id)}">删除</button></div></div>`}).join(''):'<div class="none">这天还没有记录。</div>';if(items.length>1)$('#pList').insertAdjacentHTML('beforeend','<div class="note" style="padding-top:6px">长按一条记录拖动，可以调整顺序</div>');
+ chips();
+}
+function cancelEdit(){editing=null;$('#aBtn').textContent='记下';$('#aCancel').hidden=true;$('#eDateL').hidden=true;$('#aText').value='';$('#addF').classList.remove('editing');renderPanel()}
+$('#aCancel').addEventListener('click',cancelEdit);
+const startEdit=id=>{if(VIEW)return;const e=S.entries[id];if(!e)return;editing=id;pick={cat:CAT[e.cat]?e.cat:'other',mood:e.mood||''};$('#aText').value=e.note||'';$('#eDate').value=ymd(e.start);$('#eDateL').hidden=false;$('#aBtn').textContent='保存修改';$('#aCancel').hidden=false;$('#addF').classList.add('editing');renderPanel();$('#aText').focus()};
+$('#pList').addEventListener('click',e=>{const r=e.target.closest('[data-rm]');if(r){if(r.dataset.arm!=='1'){r.dataset.arm='1';r.textContent='确认删除';return}if(editing===r.dataset.rm)cancelEdit();rmEntry(r.dataset.rm);return}const ed=e.target.closest('[data-ed]');if(ed){startEdit(ed.dataset.ed);return}if(e.target.closest('.jd'))return;const x=e.target.closest('[data-edit]');if(x)startEdit(x.dataset.edit)});
+/* long-press a record (mouse or finger) and drag it up or down to reorder */
+let dg=null,suppress=false;
+$('#pList').addEventListener('pointerdown',e=>{if(VIEW||e.button||e.target.closest('button,.jd,.ph'))return;const row=e.target.closest('.row');if(!row)return;
+ const y0=e.clientY,mouse=e.pointerType==='mouse';const lift=()=>{if(!dg||dg.on)return;clearTimeout(dg.t);dg.on=true;row.classList.add('drag');try{row.setPointerCapture(dg.id)}catch(_){}if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}};dg={row,id:e.pointerId,y0,on:false,mouse,lift,t:setTimeout(lift,mouse?120:250)}});
+$('#pList').addEventListener('pointermove',e=>{if(!dg)return;if(!dg.on){if(Math.abs(e.clientY-dg.y0)>5){if(dg.mouse)dg.lift();else{clearTimeout(dg.t);dg=null;return}}else return}e.preventDefault();
+ const rows=[...$('#pList').querySelectorAll('.row')];for(const o of rows){if(o===dg.row)continue;const b=o.getBoundingClientRect();if(e.clientY>b.top&&e.clientY<b.bottom){const after=e.clientY>b.top+b.height/2;o.parentNode.insertBefore(dg.row,after?o.nextSibling:o);break}}});
+const endDrag=()=>{if(!dg)return;clearTimeout(dg.t);const was=dg.on;dg.row.classList.remove('drag');dg=null;if(!was)return;suppress=true;setTimeout(()=>suppress=false,0);
+ const ids=[...$('#pList').querySelectorAll('.row')].map(r=>r.dataset.id);
+ ids.forEach((id,i)=>{const e=S.entries[id];if(e&&e.order!==i){const n={...e,order:i};S.entries[id]=n;if(db)db.doc('entries/'+id).set(n).catch(fail)}});if(!db)saveLocal();render()};
+$('#pList').addEventListener('pointerup',endDrag);$('#pList').addEventListener('pointercancel',endDrag);
+$('#pList').addEventListener('touchmove',e=>{if(dg&&dg.on)e.preventDefault()},{passive:false});
+$('#pList').addEventListener('click',e=>{if(suppress){e.stopImmediatePropagation();e.preventDefault()}},true);
+$('#pList').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.edit)startEdit(e.target.dataset.edit)});
+$('#addF').addEventListener('submit',ev=>{ev.preventDefault();const note=$('#aText').value.trim();
+ if(!note&&!editing){toast('写一句做了什么吧');return}
+ if(editing){const o=S.entries[editing],nd=$('#eDate').value,start=nd&&nd!==ymd(o.start)?parseD(nd)+12*36e5:o.start;editing=null;putEntry({...o,start,note,cat:pick.cat,mood:pick.mood});cancelEdit();toast(start!==o.start?'已修改，并移到 '+nd:'已修改')}
+ else{putEntry({id:uid(),start:parseD(sel)+12*36e5,end:null,tz:'bj',cat:pick.cat,mood:pick.mood,note,who:'both',created:Date.now()});$('#aText').value='';pick.mood='';chips();$('#aText').focus()}});
+
+/* month summary */
+function renderSum(){
+ const v=new Date(view),k=v.getFullYear()+'-'+pad(v.getMonth()+1),es=Object.values(S.entries).filter(e=>ymd(e.start).startsWith(k));
+ $('#sTitle').textContent=`${v.getMonth()+1}月小结`;
+ const daysW=new Set(es.map(e=>ymd(e.start))).size,dim=new Date(v.getFullYear(),v.getMonth()+1,0).getDate();
+ const cnt={};es.forEach(e=>{cnt[e.cat]=(cnt[e.cat]||0)+1});const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+ const mc={};es.forEach(e=>{if(e.mood)mc[e.mood]=(mc[e.mood]||0)+1});const tm=Object.entries(mc).sort((a,b)=>b[1]-a[1])[0];
+ $('#kpis').innerHTML=[[daysW+' / '+dim,'有记录的天数'],[es.length+' 条','小记录'],[top?CAT[top[0]]?.n||'其他':'—','最常做的事'],[tm?tm[0]:'—','最多的心情']].map(([a,b])=>`<div class="kpi"><b>${esc(a)}</b><span>${b}</span></div>`).join('');
+ const mx=Math.max(1,...Object.values(cnt));
+ $('#byCat').innerHTML=es.length?[...CATS,...OLD].filter(([k])=>cnt[k]).sort((a,b)=>cnt[b[0]]-cnt[a[0]]).map(([k,n,c])=>`<div class="hrow"><span>${n}</span><div class="track"><span style="width:${cnt[k]/mx*100}%;background:${c}"></span></div><span class="v">${cnt[k]}次</span></div>`).join(''):'<div class="note">这个月还没有记录</div>';
+ const mm=Math.max(1,...Object.values(mc));
+ $('#byMood').innerHTML=Object.keys(mc).length?MOODS.filter(m=>mc[m]).map(m=>`<div class="hrow"><span>${m}</span><div class="track"><span style="width:${mc[m]/mm*100}%;background:${MC[m]}"></span></div><span class="v">${mc[m]}次</span></div>`).join(''):'<div class="note">这个月还没有标记心情</div>';
+}
+
+/* days view */
+function nextOcc(t){const d=new Date(t),now=dayStart(Date.now()),y=new Date(now).getFullYear();let n=new Date(y,d.getMonth(),d.getDate()).getTime();if(n<now)n=new Date(y+1,d.getMonth(),d.getDate()).getTime();return n}
+function renderDays(){
+ const st=S.settings;['a','b'].forEach(k=>{const el=$('#s'+k.toUpperCase());if(document.activeElement!==el)el.value=st[k]||''});
+ if(document.activeElement!==$('#sSince'))$('#sSince').value=st.since||'';
+ const today=dayStart(Date.now()),since=st.since?parseD(st.since):null;
+ if(since&&since<=today){const n=daysDiff(since,today)+1;
+  $('#daysTop').innerHTML=`${esc(nA())} 和 ${esc(nB())} 在一起的第 <b>${n}</b> 天`;$('#dTitle').textContent=`在一起第 ${n} 天`;
+  const n100=Math.ceil((n+1)/100)*100,d100=addDays(since,n100-1),y=Math.floor(daysDiff(since,today)/365.25)+1,sd=new Date(since),ny=new Date(sd.getFullYear()+y,sd.getMonth(),sd.getDate()).getTime();
+  $('#miles').innerHTML=`<div class="kpis"><div class="kpi"><b>${n}</b><span>天</span></div><div class="kpi"><b>${daysDiff(today,d100)} 天后</b><span>第 ${n100} 天（${ymd(d100)}）</span></div>${(()=>{let k=1;while(plusMonths(since,k)<=today)k++;const nm=plusMonths(since,k);return k%12?`<div class="kpi"><b>${daysDiff(today,nm)} 天后</b><span>在一起 ${k} 个月（${ymd(nm)}）</span></div>`:''})()}<div class="kpi"><b>${daysDiff(today,ny)} 天后</b><span>${y} 周年（${ymd(ny)}）</span></div><div class="kpi"><b>${new Set(Object.values(S.entries).map(e=>ymd(e.start))).size}</b><span>天有记录</span></div></div>`}
+ else{$('#daysTop').textContent='去「纪念日」设置在一起的日子';$('#dTitle').textContent='我们的日子';$('#miles').innerHTML='<p class="note">填上在一起的日子，就能看到第几天、下一个整百天和周年。</p>'}
+ const an=(st.annis||[]).map((x,i)=>{const t=parseD(x.date),nx=x.rep==='n'?t:nextOcc(t);return{...x,i,t,nx,left:daysDiff(today,nx)}}).sort((p,q)=>(p.left<0)-(q.left<0)||Math.abs(p.left)-Math.abs(q.left));
+ $('#annis').innerHTML=an.length?an.map(x=>`<div class="ann"><div><div style="font-weight:700">${esc(x.name)}</div><small>${esc(x.date)}${x.rep==='n'?'':' · 每年'}</small></div><div style="text-align:end">${x.left===0?'<b>就是今天</b>':x.left>0?`<b>${x.left}</b> <small>天后</small>`:`<small>已过去</small> <b>${-x.left}</b> <small>天</small>`}</div><button class="x" data-rm="${x.i}">删除</button></div>`).join(''):'<p class="note">还没有纪念日。比如第一次见面、第一次旅行、TA 的生日。</p>';
+}
+['A','B'].forEach(K=>$('#s'+K).addEventListener('change',e=>{S.settings[K.toLowerCase()]=e.target.value.trim();putSettings();render()}));
+$('#sSince').addEventListener('change',e=>{S.settings.since=e.target.value;putSettings();render()});
+$('#nAdd').addEventListener('click',()=>{const name=$('#nName').value.trim(),date=$('#nDate').value;if(!name||!date){toast('填上名称和日期');return}S.settings.annis=[...(S.settings.annis||[]),{name,date,rep:$('#nRep').value}];$('#nName').value='';$('#nDate').value='';putSettings();render();toast('已添加')});
+$('#annis').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='确认删除';return}S.settings.annis=S.settings.annis.filter((_,i)=>i!==+b.dataset.rm);putSettings();render()});
+
+/* export */
+function rangeEntries(){const v=new Date(view),k=v.getFullYear()+'-'+pad(v.getMonth()+1);return Object.values(S.entries).filter(e=>$('#xRange').value==='all'||ymd(e.start).startsWith(k)).sort((a,b)=>ymd(a.start).localeCompare(ymd(b.start))||okey(a)-okey(b))}
+function toMd(es){let out=`# 恋爱日常\n\n导出于 ${ymd(Date.now())}，共 ${es.length} 条\n`,k='';
+ for(const e of es){const d=ymd(e.start);if(d!==k){k=d;const tg=tagsFor(parseD(d));out+=`\n## ${d} 周${WD[new Date(e.start).getDay()]}${tg.length?'（'+tg.join('、')+'）':''}\n\n`}
+  out+=`- #恋爱/${(CAT[e.cat]||CAT.other).n} ${(e.note||'').replace(/\n+/g,' ')}${e.mood?' · 心情：'+e.mood:''}\n`;if(e.journal&&e.journal.text)out+=e.journal.text.split('\n').filter(Boolean).map(l=>'    > '+l).join('\n')+'\n'}return out}
+const xText=()=>{const es=rangeEntries();return $('#xFmt').value==='md'?toMd(es):JSON.stringify({app:'恋爱日常',version:2,exportedAt:new Date().toISOString(),settings:S.settings,entries:es},null,2)};
+const renderExport=()=>{$('#xOut').textContent=xText()};
+$('#xRange').addEventListener('change',renderExport);$('#xFmt').addEventListener('change',renderExport);
+$('#xCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(xText());toast('已复制')}catch(e){toast('复制被浏览器拒绝，可以手动选中下面的文字')}});
+$('#xSave').addEventListener('click',async()=>{const v=new Date(view),fmt=$('#xFmt').value,name=`恋爱日常-${$('#xRange').value==='all'?'全部':v.getFullYear()+'-'+pad(v.getMonth()+1)}.${fmt}`;
+ let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}
+ if(!dl){toast('这里不能下载文件，请用「复制」');return}
+ try{await dl.save({filename:name,data:xText()});toast('已保存文件')}catch(e){toast(e&&e.code==='declined'?'已取消':'下载失败，请用「复制」')}});
+$('#xImp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const d=JSON.parse(await f.text());const list=Array.isArray(d)?d:d.entries||[];let n=0;
+  for(const x of list){if(!x||typeof x.start!=='number')continue;const en={id:String(x.id||uid()),tz:x.tz,start:x.start,end:typeof x.end==='number'?x.end:null,cat:CAT[x.cat]?x.cat:'other',mood:MOODS.includes(x.mood)?x.mood:'',who:['both','a','b'].includes(x.who)?x.who:'both',note:String(x.note||'').slice(0,1000),created:x.created||Date.now()};if(typeof x.order==='number')en.order=x.order;if(x.journal&&typeof x.journal.text==='string')en.journal={title:String(x.journal.title||''),text:x.journal.text.slice(0,50000),file:String(x.journal.file||''),imgs:Array.isArray(x.journal.imgs)?x.journal.imgs.filter(s=>typeof s==='string'&&/^[\w.-]+$/.test(s)).slice(0,40):[]};const mg=mig(en);const fin=mg||en;S.entries[fin.id]=fin;if(db)db.doc('entries/'+fin.id).set(fin).catch(fail);n++}
+  if(d.settings&&!S.settings.since){S.settings={...S.settings,...d.settings};putSettings()}
+  if(!db)saveLocal();render();toast(`导入了 ${n} 条`)}catch(err){toast('文件不是有效的 JSON')}});
+
+/* journal photos stay in the exported folder; the page shows them when it sits next to AppleJournalEntries */
+const JDIR='AppleJournalEntries/Resources/';
+const phH=j=>j&&j.imgs&&j.imgs.length?`<div class="ph">${j.imgs.map(n=>VIEW?`<img alt="" data-cimg="${esc(n)}" data-big="${esc(n)}">`:`<img loading="lazy" src="${JDIR+esc(n)}" alt="" data-big="${esc(n)}">`).join('')}</div><div class="phm" hidden>照片没显示：请把这个 HTML 放在 AppleJournalEntries 文件夹旁边（同一个上级文件夹里），并用 Safari 打开（手记照片多是 HEIC 格式，Chrome 显示不了）。</div>`:'';
+document.addEventListener('error',e=>{const t=e.target;const x=t.tagName==='IMG'&&t.closest('.ph');if(!x)return;t.remove();if(!x.querySelector('img')){const m=x.nextElementSibling;if(m&&m.classList.contains('phm'))m.hidden=false;x.remove()}},true);
+document.addEventListener('click',e=>{const i=e.target.closest('[data-big]');if(!i)return;e.stopPropagation();const v=$('#big');v.querySelector('img').src=VIEW?(i.src||''):JDIR+i.dataset.big;v.hidden=false},true);
+/* Apple Journal (手记) import: File > Export gives AppleJournalEntries/Entries/<YYYY-MM-DD>_<title>.html */
+const strip=s=>{const t=document.createElement('textarea');t.innerHTML=s.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,'');return t.value};
+const MON={January:0,February:1,March:2,April:3,May:4,June:5,July:6,August:7,September:8,October:9,November:10,December:11};
+function parseJ(name,html){
+ const base=name.split('/').pop().replace(/\.html?$/i,'');let date=(base.match(/^(\d{4}-\d{2}-\d{2})/)||[])[1];
+ if(!date){const m=html.match(/pageHeader">\s*\w+,\s*(\w+)\s+(\d+),\s*(\d{4})/);if(m&&MON[m[1]]!=null)date=m[3]+'-'+pad(MON[m[1]]+1)+'-'+pad(+m[2])}
+ if(!date)return null;
+ const tm=html.match(/class='title'>([\s\S]*?)<\/div>/);let title=tm?strip(tm[1]).trim():'';if(!title)title=base.replace(/^\d{4}-\d{2}-\d{2}_?/,'').replace(/_/g,' ');
+ const bi=html.indexOf("class='bodyText'>");let text='';
+ if(bi>=0)text=html.slice(bi+17).split(/<\/p>/i).map(strip).map(s=>s.replace(/\s+$/,'').trim()).filter(Boolean).join('\n');
+ const imgs=[...html.matchAll(/<img[^>]+src="\.\.\/Resources\/([^"]+)"/g)].map(m=>m[1]).filter(s=>/^[\w.-]+$/.test(s)).slice(0,40);
+ return{date,title:title.slice(0,120),text:text.slice(0,50000),file:base,imgs}}
+const guessCat=s=>/约会|约出来|见面/.test(s)?'date':/吃|饭|火锅|甜品|奶茶|食堂|餐/.test(s)?'meal':/投喂|送我|给我拿|买给/.test(s)?'feed':/散步|走走|骑车|运动/.test(s)?'walk':/旅行|旅游|出游/.test(s)?'trip':/谈心|聊天|心里话/.test(s)?'talk':/礼物|惊喜|表白|官宣/.test(s)?'gift':/感冒|生病|照顾|关心/.test(s)?'care':'date';
+let jRows=[];
+const findMatch=j=>Object.values(S.entries).find(e=>(e.journal&&e.journal.file===j.file)||(Math.abs(daysDiff(parseD(ymd(e.start)),parseD(j.date)))<=1&&!e.journal&&(e.note||'').replace(/\s/g,'')===j.title.replace(/\s/g,'')));
+let jFiles={};
+const onJ=async ev=>{jFiles={};for(const f of ev.target.files){if(/(^|\/)Resources\//.test(f.webkitRelativePath||''))jFiles[f.name]=f}const fs=[...ev.target.files].filter(f=>/\.html?$/i.test(f.name)&&!/(^|\/)index\.html$/i.test(f.webkitRelativePath||f.name));ev.target.value='';
+ if(!fs.length){toast('没读到手记文件。请选 AppleJournalEntries 文件夹，或者用「选文件」进 Entries 文件夹全选');return}
+ const out=[];for(const f of fs){try{const j=parseJ(f.webkitRelativePath||f.name,await f.text());if(j)out.push(j)}catch(e){}}
+ out.sort((a,b)=>b.date.localeCompare(a.date));
+ const since=S.settings.since?addDays(parseD(S.settings.since),-30):0;
+ jRows=out.map(j=>{const m=findMatch(j);return{...j,match:m,on:parseD(j.date)>=since,cat:m?m.cat:guessCat(j.title+j.text.slice(0,200))}});
+ $('#jSub').textContent=`找到 ${out.length} 篇手记。默认勾选了在一起前 30 天以来的，其余的你自己挑。已经记过的同名记录会把手记全文补上，不会重复。`;
+ renderJ();$('#jM').hidden=false};
+$('#jImp').addEventListener('change',onJ);$('#jImp2').addEventListener('change',onJ);
+function renderJ(){$('#jList').innerHTML=jRows.map((j,i)=>`<label class="jr"><input type="checkbox" data-i="${i}"${j.on?' checked':''}><span><b>${esc(j.title)}</b><small>${esc(j.date)}${j.match?' · 已有这条记录'+(ymd(j.match.start)!==j.date?'（记在 '+ymd(j.match.start)+'）':'')+'，会补上全文':''}</small><small>${esc(j.text.slice(0,60))}${j.text.length>60?'…':''}</small></span><select data-c="${i}" aria-label="分类">${CATS.map(([k,n])=>`<option value="${k}"${j.cat===k?' selected':''}>${n}</option>`).join('')}</select></label>`).join('')||'<div class="none">没有可导入的手记</div>'}
+$('#jList').addEventListener('change',e=>{const t=e.target;if(t.dataset.i!=null)jRows[+t.dataset.i].on=t.checked;if(t.dataset.c!=null)jRows[+t.dataset.c].cat=t.value});
+$('#jAll').addEventListener('click',()=>{jRows.forEach(j=>j.on=true);renderJ()});$('#jNone').addEventListener('click',()=>{jRows.forEach(j=>j.on=false);renderJ()});
+$('#jClose').addEventListener('click',()=>{$('#jM').hidden=true});
+$('#big').addEventListener('click',()=>{$('#big').hidden=true});
+$('#jGo').addEventListener('click',()=>{let n=0,u=0;
+ for(const j of jRows){if(!j.on)continue;const jr={title:j.title,text:j.text,file:j.file,imgs:j.imgs||[]};
+  if(j.match){const e={...S.entries[j.match.id],journal:jr,cat:j.cat};S.entries[e.id]=e;if(db)db.doc('entries/'+e.id).set(e).catch(fail);u++}
+  else{const e={id:uid(),start:parseD(j.date)+12*36e5,end:null,tz:'bj',cat:j.cat,mood:'',note:j.title,who:'both',created:Date.now()+n,journal:jr};S.entries[e.id]=e;if(db)db.doc('entries/'+e.id).set(e).catch(fail);n++}}
+ if(!db)saveLocal();$('#jM').hidden=true;render();toast(`新增 ${n} 条，补全 ${u} 条，去「手记」页可以看到`);if(n+u)location.hash='journal';cloudPhotos(jRows.filter(j=>j.on).flatMap(j=>j.imgs||[]))});
+
+/* journal entries Claude packed into this file; applied once per version, same rules as the import button */
+const JSEED=[],JSEEDV=0;
+try{if(!VIEW&&JSEED.length&&+(localStorage.getItem('lovelog.jseedV')||0)<JSEEDV){for(const j of JSEED){const m=findMatch(j),jr={title:j.title,text:j.text,file:j.file,imgs:j.imgs||[]};
+ if(m)S.entries[m.id]={...S.entries[m.id],journal:jr};else{const id=uid();S.entries[id]={id,start:parseD(j.date)+12*36e5,end:null,tz:'bj',cat:j.cat||guessCat(j.title+j.text.slice(0,200)),mood:'',note:j.title,who:'both',created:Date.now(),journal:jr}}}
+ saveLocal();localStorage.setItem('lovelog.jseedV',String(JSEEDV))}}catch(e){}
+/* routing */
+const VIEWS=['cal','days','journal','export'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'cal';VIEWS.forEach(x=>{$('#v-'+x).hidden=x!==v;const a=document.querySelector(`nav a[data-v="${x}"]`);if(x===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});render()}
+addEventListener('hashchange',route);
+function renderJV(){const js=Object.values(S.entries).filter(e=>e.journal).sort((a,b)=>b.start-a.start);
+ $('#jvT').textContent=js.length?`已导入 ${js.length} 篇手记`:'还没有导入手记';
+ $('#jv').innerHTML=js.length?js.map(e=>{const c=CAT[e.cat]||CAT.other,d=new Date(e.start);return `<article class="ja"><div class="jah"><b>${esc(e.journal.title||e.note)}</b><span class="note">${ymd(e.start)} 周${WD[d.getDay()]} · <span style="color:${c.c};font-weight:700">${c.n}</span></span></div>${phH(e.journal)}<details class="jd"><summary>展开全文</summary><div>${esc(e.journal.text||'（这篇手记没有文字）')}</div></details><button class="x" data-go="${ymd(e.start)}">在日历里打开这天</button></article>`}).join(''):'<p class="note">去「导出」页点「导入苹果手记」，选手记导出的 AppleJournalEntries 文件夹。</p>'}
+$('#jv').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){location.hash='cal';setTimeout(()=>openDay(b.dataset.go),0)}});
+function render(){renderJV();renderCal();renderPanel();renderSum();renderDays();if(!$('#v-export').hidden)renderExport()}
+/* ---- encrypted cloud sync ---- */
+const te=new TextEncoder(),td=new TextDecoder();
+const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode.apply(null,a.subarray(i,i+32768));return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const hex=u=>[...new Uint8Array(u)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function rpc(fn,args){const r=await fetch(CLOUD.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CLOUD.key,'Content-Type':'application/json'},body:JSON.stringify(args)});const t=await r.text();if(!r.ok){let m=t;try{m=JSON.parse(t).message||t}catch(e){}throw new Error(m)}return t?JSON.parse(t):null}
+async function derive(pw,salt){const base=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveBits']);
+ const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:ub64(salt),iterations:600000},base,512));
+ return{k:b64(bits.slice(0,32)),read:hex(bits.slice(32))}}
+const aesKey=k=>crypto.subtle.importKey('raw',ub64(k),'AES-GCM',false,['encrypt','decrypt']);
+async function enc(k,bytes){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aesKey(k),bytes);const o=new Uint8Array(12+ct.byteLength);o.set(iv);o.set(new Uint8Array(ct),12);return b64(o)}
+async function dec(k,s){const a=ub64(s);return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:a.slice(0,12)},await aesKey(k),a.slice(12)))}
+const CK=VIEW?'lovelog.view':'lovelog.cloud';
+let C=null;try{C=JSON.parse(localStorage.getItem(CK)||'null')}catch(e){}
+const saveC=()=>{try{C?localStorage.setItem(CK,JSON.stringify(C)):localStorage.removeItem(CK)}catch(e){}};
+const mainBlob=()=>te.encode(JSON.stringify({v:1,at:Date.now(),entries:S.entries,settings:S.settings}));
+let pushT=null,pushing=false,cloudMsg='';
+const setMsg=m=>{cloudMsg=m;const el=$('#cloudSt');if(el)el.textContent=m;if(!VIEW&&C&&C.write)$('#mode').textContent='云同步已开启 · '+m};
+async function pushMain(){if(!C||!C.write)return;if(pushing){clearTimeout(pushT);pushT=setTimeout(pushMain,2000);return}pushing=true;
+ try{await rpc('vault_put',{p_k:'main',p_v:await enc(C.k,mainBlob()),p_write:C.write});setMsg('已同步 '+new Date().toTimeString().slice(0,5))}catch(e){setMsg('同步失败：'+e.message)}pushing=false}
+if(!VIEW)onSaved=()=>{if(C&&C.write){clearTimeout(pushT);pushT=setTimeout(pushMain,2500);setMsg('等待同步…')}};
+function cimgs(){try{return JSON.parse(localStorage.getItem('lovelog.cimgs')||'[]')}catch(e){return[]}}
+async function toJpeg(f){const u=URL.createObjectURL(f);try{const im=new Image();im.src=u;await im.decode();const s=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+ return new Uint8Array(await (await new Promise(r=>c.toBlob(r,'image/jpeg',.8))).arrayBuffer())}finally{URL.revokeObjectURL(u)}}
+async function cloudPhotos(names){if(!C||!C.write||!names.length)return;const done=new Set(cimgs());const todo=[...new Set(names)].filter(n=>!done.has(n));if(!todo.length)return;
+ let ok=0,miss=0,bad=0;for(const n of todo){const f=jFiles[n];if(!f){miss++;continue}
+  setMsg(`正在上传照片 ${ok+bad+1}/${todo.length}…`);try{await rpc('vault_put',{p_k:'img:'+n,p_v:await enc(C.k,await toJpeg(f)),p_write:C.write});done.add(n);ok++;localStorage.setItem('lovelog.cimgs',JSON.stringify([...done]))}catch(e){bad++}}
+ setMsg(`照片上传完成：${ok} 张`+(miss?`，${miss} 张没找到（请用「选文件夹」导入）`:'')+(bad?`，${bad} 张失败（请用 Safari 打开本页再试）`:''));pushMain()}
+function renderCloud(){const el=$('#cloud');if(!el||VIEW)return;
+ if(C&&C.write){el.innerHTML=`<p class="note" id="cloudSt">${esc(cloudMsg||'已开启。每次记录后会自动加密上传。')}</p>
+  <div class="bar"><button class="prim" id="cPush">立即同步</button><button class="ghost" id="cShow">查看写入口令</button><button class="ghost" id="cOff">在这台电脑上关闭</button></div><pre id="cW" hidden></pre>
+  <p class="note">分享页链接和密码请私下告诉 TA。照片：用 Safari 打开本页，点「导入苹果手记（选文件夹）」重新导入一次，照片就会上传。</p>`}
+ else el.innerHTML=`<p class="note">设一个只有你们俩知道的密码。记录和照片会在这台电脑上用它加密后再上传，云端只存乱码。<b>至少 12 位</b>；忘了就解不开云端数据（本机记录不受影响）。</p>
+  <div class="form"><label>密码<input id="cP1" type="password" autocomplete="new-password"></label><label>再输一次<input id="cP2" type="password" autocomplete="new-password"></label>
+  <label>写入口令（换电脑时才填）<input id="cW1" autocomplete="off" placeholder="第一次开启不用填"></label><label>&nbsp;<button class="prim" id="cOn">开启云同步</button></label></div><p class="note" id="cloudSt"></p>`}
+document.addEventListener('click',async e=>{const t=e.target;if(VIEW)return;
+ if(t.id==='cOn'){const p=$('#cP1').value,q=$('#cP2').value,w0=$('#cW1').value.trim();if(p.length<12){setMsg('密码至少 12 位');return}if(p!==q){setMsg('两次输入不一样');return}
+  t.disabled=true;setMsg('正在生成钥匙，几秒钟…');
+  try{let salt=await rpc('vault_salt',{}),write=w0,fresh=false;
+   if(!salt){salt=b64(crypto.getRandomValues(new Uint8Array(16)));write=hex(crypto.getRandomValues(new Uint8Array(24)));fresh=true}
+   const d=await derive(p,salt);
+   if(fresh){if(!await rpc('vault_init',{p_salt:salt,p_read:d.read,p_write:write}))throw new Error('云端已经被初始化过，请填写写入口令')}
+   else{await rpc('vault_get',{p_k:'main',p_read:d.read});if(!write)throw new Error('云端已开启过：请填写之前保存的写入口令')}
+   C={k:d.k,read:d.read,write};saveC();renderCloud();await pushMain();
+   if(fresh){$('#cW').hidden=false;$('#cW').textContent='写入口令（请存好，换电脑时要用）：\n'+write}
+  }catch(err){setMsg('开启失败：'+(/wrong password/.test(err.message)?'密码和之前设的不一样':err.message))}t.disabled=false}
+ if(t.id==='cPush')pushMain();
+ if(t.id==='cShow'){const w=$('#cW');w.hidden=!w.hidden;w.textContent='写入口令（请存好，换电脑时要用）：\n'+C.write}
+ if(t.id==='cOff'){if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='确认关闭？云端数据不会删除';return}C=null;saveC();renderCloud();$('#mode').textContent='记录只保存在这个浏览器里。'}});
+if(!VIEW){renderCloud();if(C&&C.write)$('#mode').textContent='云同步已开启'}
+
+/* ---- read-only page for TA ---- */
+const imgURL={};let imgQ=[],imgBusy=0;
+function loadImgs(){if(!VIEW||!C)return;for(const im of document.querySelectorAll('img[data-cimg]:not([src])')){const n=im.dataset.cimg;if(imgURL[n]){im.src=imgURL[n];continue}if(imgURL[n]===false){const ph=im.closest('.ph');im.remove();if(ph&&!ph.querySelector('img'))ph.remove();continue}if(!imgQ.includes(n)&&!(n in imgURL))imgQ.push(n)}pump()}
+function pump(){while(imgBusy<3&&imgQ.length){const n=imgQ.shift();imgBusy++;imgURL[n]=imgURL[n]||null;(async()=>{try{const v=await rpc('vault_get',{p_k:'img:'+n,p_read:C.read});imgURL[n]=v?URL.createObjectURL(new Blob([await dec(C.k,v)],{type:'image/jpeg'})):false}catch(e){imgURL[n]=false}imgBusy--;loadImgs()})()}}
+async function viewLoad(){try{const v=await rpc('vault_get',{p_k:'main',p_read:C.read});if(!v){$('#mode').textContent='对方还没有同步任何记录';return}
+ const d=JSON.parse(td.decode(await dec(C.k,v)));S.entries=d.entries||{};S.settings={...S.settings,...(d.settings||{})};render();
+ $('#mode').textContent='最后更新：'+new Date(d.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}catch(e){$('#mode').textContent='读取失败：'+e.message}}
+if(VIEW){document.body.classList.add('view');new MutationObserver(loadImgs).observe(document.body,{childList:true,subtree:true});
+ const gate=()=>{const m=document.createElement('div');m.className='modal';m.innerHTML='<form class="panel" style="width:min(420px,100%)"><h3>输入密码</h3><p class="note">密码由对方告诉你。输一次后，这台设备会记住。</p><input id="vp" type="password" autocomplete="current-password" style="margin:12px 0"><button class="prim">打开</button><p class="note" id="vm"></p></form>';document.body.appendChild(m);
+  m.querySelector('form').addEventListener('submit',async ev=>{ev.preventDefault();$('#vm').textContent='正在解锁，几秒钟…';try{const salt=await rpc('vault_salt',{});if(!salt)throw new Error('对方还没开启同步');const d=await derive($('#vp').value,salt);await rpc('vault_get',{p_k:'main',p_read:d.read});C=d;saveC();m.remove();viewLoad()}catch(e){$('#vm').textContent=/wrong/.test(e.message)?'密码不对':'出错了：'+e.message}})};
+ if(C)viewLoad();else gate();
+ addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&C)viewLoad()})}
+
+route();
+
+/* cloud */
+(async()=>{
+ let d=null;try{d=window.claude?await window.claude.use('db'):null}catch(e){}
+ if(!d){$('#mode').textContent='记录只保存在这个浏览器里。记得定期去「导出」备份到 Obsidian。';return}
+ db=d;const localE={...S.entries},localS={...S.settings};let firstE=true,firstS=true;
+ const slow=setTimeout(()=>$('#mode').textContent='云端加载有点慢，先显示本机记录…',10000);
+ db.collection('entries').onSnapshot(snap=>{clearTimeout(slow);const m={};snap.docs.forEach(s=>{const v=s.data();if(v&&v.id)m[v.id]=v});
+  if(firstE&&!(snap.metadata&&snap.metadata.fromCache)){firstE=false;const miss=Object.values(localE).filter(e=>!m[e.id]);miss.forEach(e=>{m[e.id]=e;db.doc('entries/'+e.id).set(e).catch(fail)});saveLocal();if(miss.length)toast(`已把本机的 ${miss.length} 条记录同步到云端`)}
+  for(const k in m){const n=mig(m[k]);if(n){m[k]=n;db.doc('entries/'+k).set(n).catch(fail)}}
+  S.entries=m;$('#mode').textContent='已开启云端保存：换设备打开也能看到。把页面分享给 TA 并给可编辑权限，两个人就能一起记。';render()},()=>{$('#mode').textContent='云端读取失败，暂时显示本机记录。'});
+ db.doc('meta/settings').onSnapshot(s=>{const cached=s.metadata&&s.metadata.fromCache;if(s.exists)S.settings={a:'',b:'',since:'',annis:[],...s.data()};else if(firstS&&!cached&&(localS.since||localS.a||(localS.annis||[]).length)){S.settings=localS;db.doc('meta/settings').set(localS).catch(fail)}if(!cached)firstS=false;saveLocal();render()},()=>{});
+})();
+}
+</script>
+</body></html>
